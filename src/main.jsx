@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { draw } from './art.js';
-import { DURATION, newRun, snapshot, STEP, stepRun, updateClock } from './game.js';
+import { newRun, snapshot, STEP, stepRun, updateClock } from './game.js';
 import { HEIGHT, ROOMS, TOTAL, WIDTH } from './level.js';
 import './style.css';
 
@@ -16,12 +16,12 @@ const clockLabel = seconds => `${String(Math.floor(seconds / 60)).padStart(2, '0
 
 function Controls() {
   return (
-    <div className="controls" id="controls">
-      <div><kbd>←</kbd><kbd>→</kbd><span>Движение</span></div>
-      <div><kbd>Пробел</kbd><span>Прыжок</span></div>
-      <div><kbd>↑</kbd><kbd>↓</kbd><span>Хват и кабель</span></div>
-      <div><kbd>E</kbd><span>Действие</span></div>
-    </div>
+    <aside className="controls" id="controls" aria-label="Управление">
+      <div><span>Движение</span><div className="keys"><kbd>←</kbd><kbd>→</kbd></div></div>
+      <div><span>Прыжок</span><div className="keys"><kbd>Пробел</kbd></div></div>
+      <div><span>Ползти</span><div className="keys"><kbd>↑</kbd><kbd>↓</kbd></div></div>
+      <div><span>Фиксация</span><div className="keys"><kbd>E</kbd></div></div>
+    </aside>
   );
 }
 
@@ -66,7 +66,8 @@ function App() {
       const action = controls.get(event.code);
       if (!action || session.result || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
-      if (!event.repeat && !pressedCodes.has(event.code)) pulses.add(action);
+      if (event.repeat || pressedCodes.has(event.code)) return;
+      pulses.add(action);
       pressedCodes.add(event.code);
     }
 
@@ -80,13 +81,18 @@ function App() {
         remainder += Math.min(Math.max(0, timestamp - previous) / 1000, 0.075);
         const held = new Set(Array.from(pressedCodes, code => controls.get(code)));
         while (remainder >= STEP && !session.result) {
-          stepRun(session, {
+          const outcome = stepRun(session, {
             horizontal: Number(held.has('right')) - Number(held.has('left')),
             up: held.has('up') || pulses.has('up'),
             down: held.has('down') || pulses.has('down'),
             jump: pulses.has('jump'),
             action: pulses.has('action'),
           });
+          if (outcome === 'restart') {
+            Object.assign(session, newRun(timestamp));
+            clearInput();
+            break;
+          }
           pulses.clear();
           remainder -= STEP;
         }
@@ -126,10 +132,7 @@ function App() {
   const playing = attempt > 0 && !hud.result;
   return (
     <main className="shell">
-      <header className="masthead">
-        <div className="brand"><i aria-hidden="true" /> Prince of SCS</div>
-        <div className="floor-name">Этаж 01 <span> / </span> Рабочие места</div>
-      </header>
+      <h1 className="game-title">Prince <span>of SCS</span></h1>
       <section className="console" aria-label="Игра">
         <div className="status-bar">
           <div className="room">
@@ -138,7 +141,7 @@ function App() {
           </div>
           <div className="metrics">
             <div className="findings">
-              <span className="status-label">Устранено</span>
+              <span className="status-label">Зафиксировано</span>
               <strong>{hud.count}<span className="muted">/{TOTAL}</span></strong>
             </div>
             <div className={hud.seconds <= 20 ? 'timer timer-low' : 'timer'}>
@@ -157,27 +160,26 @@ function App() {
             tabIndex={playing ? 0 : -1}
           >
             <canvas ref={canvas} width={WIDTH} height={HEIGHT}>
-              Игровая сцена. Управление описано под ней.
+              Игровая сцена. Клавиши приведены в справке по управлению.
             </canvas>
           </div>
           {attempt === 0 && (
             <div className="cover">
               <div className="intro">
-                <h1>Prince<br />of SCS<span>.</span></h1>
-                <p>Проверь этаж офиса Сбера и доберись до лифта за {DURATION / 60_000} минуты.</p>
-                <button className="primary" onClick={start}>Начать аудит <span aria-hidden="true">→</span></button>
+                <p>Проверь этаж и доберись до лифта. Время ограничено. Успеешь?</p>
+                <button className="primary" onClick={start}>Начать проверку <span aria-hidden="true">→</span></button>
               </div>
             </div>
           )}
           {hud.result && (
             <div className="cover result">
               <div className="summary">
-                <h1>{hud.result === 'success' ? 'Аудит завершён' : 'Время вышло'}</h1>
-                <p>Устранено {hud.count} из {TOTAL}.</p>
-                {hud.missed.length > 0 && (
-                  <p className="missed">Остались находки — {hud.missed.join(', ')}.</p>
+                <h2>{hud.result === 'success' ? 'Проверка завершена' : 'Сроки сорваны, начальник зол'}</h2>
+                <p>Зафиксировано {hud.count} из {TOTAL}.</p>
+                {hud.count < TOTAL && (
+                  <p className="missed">Не все нарушения найдены</p>
                 )}
-                <button className="primary" onClick={start} ref={replay}>Новый забег <span aria-hidden="true">↻</span></button>
+                <button className="primary" onClick={start} ref={replay}>Новая проверка <span aria-hidden="true">↻</span></button>
               </div>
             </div>
           )}

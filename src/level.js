@@ -1,7 +1,6 @@
 export const WIDTH = 480;
 export const HEIGHT = 252;
 export const FLOOR = 220;
-export const TOTAL = 7;
 
 const platform = (x, y, w, kind) => ({ x, y, w, kind });
 const item = (id, kind, x, y = FLOOR) => ({ id, kind, x, y });
@@ -20,9 +19,9 @@ const rooms = [
   },
   {
     name: 'Переговорная', theme: 'meeting',
-    platforms: [platform(109, 188, 165, 'table'), platform(348, 191, 73, 'bench')],
+    platforms: [{ ...platform(109, 188, 165, 'table'), solid: true }, platform(348, 191, 73, 'bench')],
     items: [item('meeting-docs', 'docs', 220, 188)],
-    trip: { x: 310, w: 26 },
+    cake: { x: 182, y: 188, w: 16, h: 14 },
   },
   {
     name: 'Зона печати', theme: 'print',
@@ -31,16 +30,32 @@ const rooms = [
     box: { x: 190, y: 120 },
   },
   {
+    name: 'Архив', theme: 'archive',
+    platforms: [platform(89, 197, 82, 'cabinet'), platform(190, 182, 91, 'cabinet'), platform(315, 198, 71, 'crate')],
+    items: [],
+  },
+  {
+    name: 'Пропускная', theme: 'security',
+    platforms: [platform(104, 194, 115, 'desk'), platform(318, 193, 81, 'bench')],
+    items: [item('visitor-pass', 'pass', 161, 194)],
+  },
+  {
+    name: 'Комната отдыха', theme: 'break',
+    platforms: [platform(94, 195, 86, 'bench'), platform(323, 190, 88, 'table')],
+    items: [],
+    puddle: { x: 224, w: 42, bucketX: 276 },
+  },
+  {
     name: 'Хозяйственная комната', theme: 'storage',
     platforms: [platform(112, 192, 54, 'crate'), platform(172, 171, 82, 'cabinet'), platform(261, 178, 74, 'cabinet'), platform(350, 199, 61, 'bench')],
     items: [item('storage-note', 'note', 303, 178)],
-    hatch: { x: 192, w: 100 },
+    channel: { x: 192, w: 100 },
   },
   {
     name: 'Серверная', theme: 'server',
-    platforms: [platform(77, 193, 61, 'rack'), platform(145, 167, 63, 'rack'), platform(216, 147, 67, 'rack'), platform(352, 185, 73, 'desk')],
+    platforms: [platform(177, 105, 41, 'rack'), platform(218, 105, 41, 'rack'), platform(259, 105, 41, 'rack'), platform(352, 185, 73, 'desk')],
     items: [item('server-pc', 'pc', 388, 185)],
-    cable: { x: 285, top: 126, bottom: FLOOR },
+    cables: [{ x: 158, top: 63, bottom: FLOOR }, { x: 319, top: 63, bottom: FLOOR }],
   },
   {
     name: 'Лифтовый холл', theme: 'lift',
@@ -51,9 +66,9 @@ const rooms = [
 ];
 
 export const ROOMS = rooms.map((room, index) => {
-  const { hatch } = room;
-  const ground = hatch
-    ? [platform(0, FLOOR, hatch.x, 'floor'), platform(hatch.x + hatch.w, FLOOR, WIDTH - hatch.x - hatch.w, 'floor')]
+  const { channel } = room;
+  const ground = channel
+    ? [platform(0, FLOOR, channel.x, 'floor'), platform(channel.x + channel.w, FLOOR, WIDTH - channel.x - channel.w, 'floor')]
     : [floor];
   return {
     ...room,
@@ -63,9 +78,4 @@ export const ROOMS = rooms.map((room, index) => {
   };
 });
 
-export const ACTION = {
-  pc: 'Заблокировать ПК',
-  note: 'Снять стикер',
-  docs: 'Забрать документы',
-  print: 'Забрать документы',
-};
+export const TOTAL = ROOMS.reduce((count, room) => count + room.items.length, 0);
